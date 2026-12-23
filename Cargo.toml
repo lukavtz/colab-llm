@@ -1,0 +1,19 @@
+[package]
+name = "colab-llm"
+version = "0.2.0"
+edition = "2024"
+description = "One-button Rust TUI for deploying Qwen4 / GGUF models on Google Colab with llama-server and Cloudflare tunnel"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+crossterm = { version = "0.28", features = ["event-stream"] }
+dirs = "6"
+futures-util = "0.3"
+rand = "0.9"
+ratatui = "0.29"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "time"] }
+toml = "0.8"
+unicode-width = "0.2"
