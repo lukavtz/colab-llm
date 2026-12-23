@@ -35,5 +35,7 @@ mod tests {
     fn finds_common_binary() {
         #[cfg(unix)]
         assert!(find_in_path("sh").is_some());
+        #[cfg(windows)]
+        assert!(find_in_path("cmd").is_some());
     }
 }
