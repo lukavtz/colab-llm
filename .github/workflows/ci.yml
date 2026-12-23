@@ -19,6 +19,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+      - name: Clippy (-D warnings)
+        run: cargo clippy --all-targets --locked -- -D warnings
       - name: Run unit tests
         run: cargo test --locked
       - name: Check release build

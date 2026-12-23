@@ -230,10 +230,10 @@ impl AppConfig {
         if cfg.api_key.trim().is_empty() {
             cfg.api_key = generate_api_key();
         }
-        if cfg.server_binary_path.trim().is_empty() {
-            if let Some(p) = detect_local_llama_server() {
-                cfg.server_binary_path = p.to_string_lossy().into_owned();
-            }
+        if cfg.server_binary_path.trim().is_empty()
+            && let Some(p) = detect_local_llama_server()
+        {
+            cfg.server_binary_path = p.to_string_lossy().into_owned();
         }
         Ok(cfg)
     }
@@ -276,12 +276,10 @@ pub fn detect_local_llama_server() -> Option<PathBuf> {
             .and_then(|e| e.parent().map(|p| p.join("llama-server"))),
         dirs::home_dir().map(|h| h.join("Projects/Tests/GColab/llama-server")),
     ];
-    for c in candidates.into_iter().flatten() {
-        if is_regular_file(&c) {
-            return Some(c);
-        }
-    }
-    None
+    candidates
+        .into_iter()
+        .flatten()
+        .find(|c| is_regular_file(c))
 }
 
 fn is_regular_file(p: &Path) -> bool {

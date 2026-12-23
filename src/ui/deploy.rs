@@ -157,7 +157,7 @@ pub fn render_oauth_modal(f: &mut Frame, app: &App, oauth: &OAuthModal, area: Re
             Style::default().fg(Color::Gray),
         )),
         Line::from(Span::styled(
-            format!("> {}{}", oauth.input, if (app.tick / 4) % 2 == 0 { "█" } else { " " }),
+            format!("> {}{}", oauth.input, if (app.tick / 4).is_multiple_of(2) { "█" } else { " " }),
             Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
         )),
     ];

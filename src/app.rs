@@ -179,10 +179,10 @@ impl App {
     }
 
     pub fn active_toast(&self) -> Option<&str> {
-        if let Some((ref msg, at)) = self.toast {
-            if at.elapsed().as_secs() < 4 {
-                return Some(msg.as_str());
-            }
+        if let Some((ref msg, at)) = self.toast
+            && at.elapsed().as_secs() < 4
+        {
+            return Some(msg.as_str());
         }
         None
     }
@@ -259,10 +259,10 @@ impl App {
                 }
             }
             PipelineEvent::Metrics(m) => {
-                if let Some(ref url) = m.base_url {
-                    if self.base_url.is_none() {
-                        self.base_url = Some(url.clone());
-                    }
+                if let Some(ref url) = m.base_url
+                    && self.base_url.is_none()
+                {
+                    self.base_url = Some(url.clone());
                 }
                 self.metrics = Some(m);
                 self.metrics_err = None;

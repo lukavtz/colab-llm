@@ -431,10 +431,10 @@ async fn start_server_step(
 
 fn parse_tunnel_json(output: &str) -> Option<TunnelReadyJson> {
     for line in output.lines() {
-        if let Some(s) = line.trim().strip_prefix("TUNNEL_READY_JSON=") {
-            if let Ok(parsed) = serde_json::from_str::<TunnelReadyJson>(s) {
-                return Some(parsed);
-            }
+        if let Some(s) = line.trim().strip_prefix("TUNNEL_READY_JSON=")
+            && let Ok(parsed) = serde_json::from_str::<TunnelReadyJson>(s)
+        {
+            return Some(parsed);
         }
     }
     None

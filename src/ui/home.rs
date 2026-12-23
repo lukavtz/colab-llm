@@ -24,8 +24,8 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
 
 fn render_banner(f: &mut Frame, app: &App, area: Rect) {
     let shimmer_colors = [Color::Cyan, Color::LightBlue, Color::Magenta, Color::LightCyan];
-    let twinkle_a = if (app.tick / 5) % 2 == 0 { "✦" } else { "·" };
-    let twinkle_b = if (app.tick / 5) % 2 == 0 { "·" } else { "✧" };
+    let twinkle_a = if (app.tick / 5).is_multiple_of(2) { "✦" } else { "·" };
+    let twinkle_b = if (app.tick / 5).is_multiple_of(2) { "·" } else { "✧" };
 
     let mut logo_lines: Vec<Line> = art::LOGO
         .iter()
@@ -318,7 +318,7 @@ fn render_bottom_row(f: &mut Frame, app: &App, area: Rect) {
     let mut r_lines = Vec::new();
     for (i, s) in rocket.iter().enumerate() {
         let color = if i >= 6 {
-            if (app.tick / 2) % 2 == 0 { Color::Yellow } else { Color::Red }
+            if (app.tick / 2).is_multiple_of(2) { Color::Yellow } else { Color::Red }
         } else if is_image {
             Color::Magenta
         } else {

@@ -91,10 +91,10 @@ async fn run_loop(
             });
         }
 
-        if let Some(code) = app.submit_oauth_code.take() {
-            if let Some(ref otx) = oauth_tx {
-                let _ = otx.send(code).await;
-            }
+        if let Some(code) = app.submit_oauth_code.take()
+            && let Some(ref otx) = oauth_tx
+        {
+            let _ = otx.send(code).await;
         }
 
         if app.studio.generate_requested {
@@ -104,18 +104,20 @@ async fn run_loop(
                 app.studio.gen_started = Some(Instant::now());
                 app.studio.last_error = None;
                 let (w, h) = app.studio.resolution();
-                let prompt = app.studio.full_prompt();
-                let neg = app.studio.negative.clone();
-                let steps = app.studio.steps;
-                let cfg_v = app.studio.cfg;
-                let seed = app.studio.seed;
-                let api_key = app.config.api_key.clone();
+                let req = image_studio::ImageGenRequest {
+                    raw_base_url: base_url,
+                    api_key: app.config.api_key.clone(),
+                    prompt: app.studio.full_prompt(),
+                    negative_prompt: app.studio.negative.clone(),
+                    width: w,
+                    height: h,
+                    steps: app.studio.steps,
+                    cfg: app.studio.cfg,
+                    seed: app.studio.seed,
+                };
                 let tx_clone = ev_tx.clone();
                 tokio::spawn(async move {
-                    image_studio::run_generate_image(
-                        base_url, api_key, prompt, neg, w, h, steps, cfg_v, seed, tx_clone,
-                    )
-                    .await;
+                    image_studio::run_generate_image(req, tx_clone).await;
                 });
             } else {
                 app.set_toast("No active server URL yet!");
@@ -169,10 +171,10 @@ async fn run_loop(
                 app.handle_pipeline_event(pe);
             }
             Some(Ok(term_ev)) = reader.next() => {
-                if let Event::Key(key) = term_ev {
-                    if key.kind == KeyEventKind::Press {
-                        handle_key(app, key);
-                    }
+                if let Event::Key(key) = term_ev
+                    && key.kind == KeyEventKind::Press
+                {
+                    handle_key(app, key);
                 }
             }
         }
@@ -592,10 +594,8 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 KeyCode::Char('[') => {
                     app.studio.gallery_idx = app.studio.gallery_idx.saturating_sub(1);
                 }
-                KeyCode::Char(']') => {
-                    if app.studio.gallery_idx + 1 < app.studio.gallery.len() {
-                        app.studio.gallery_idx += 1;
-                    }
+                KeyCode::Char(']') if app.studio.gallery_idx + 1 < app.studio.gallery.len() => {
+                    app.studio.gallery_idx += 1;
                 }
                 _ => {}
             }

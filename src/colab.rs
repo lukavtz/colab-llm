@@ -116,19 +116,20 @@ pub async fn check_auth_and_sessions(
                 let _ = event_tx.send(ExecEvent::Log(trimmed.to_string()));
             }
         }
-        if !sent_oauth && out_collected.contains("Enter the authorization code") {
-            if let Some(url) = extract_url(&out_collected) {
-                sent_oauth = true;
-                let _ = event_tx.send(ExecEvent::OAuthUrl(url));
-                if let Some(code) = oauth_code_rx.recv().await {
-                    if let Some(ref mut si) = stdin {
-                        si.write_all(format!("{}\n", code.trim()).as_bytes()).await?;
-                        si.flush().await?;
-                    }
-                } else {
-                    let _ = child.kill().await;
-                    bail!("OAuth canceled");
+        if !sent_oauth
+            && out_collected.contains("Enter the authorization code")
+            && let Some(url) = extract_url(&out_collected)
+        {
+            sent_oauth = true;
+            let _ = event_tx.send(ExecEvent::OAuthUrl(url));
+            if let Some(code) = oauth_code_rx.recv().await {
+                if let Some(ref mut si) = stdin {
+                    si.write_all(format!("{}\n", code.trim()).as_bytes()).await?;
+                    si.flush().await?;
                 }
+            } else {
+                let _ = child.kill().await;
+                bail!("OAuth canceled");
             }
         }
     }

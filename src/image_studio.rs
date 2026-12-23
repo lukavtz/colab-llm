@@ -154,34 +154,39 @@ pub fn open_image_file(path: &PathBuf) {
         .spawn();
 }
 
+pub struct ImageGenRequest {
+    pub raw_base_url: String,
+    pub api_key: String,
+    pub prompt: String,
+    pub negative_prompt: String,
+    pub width: u32,
+    pub height: u32,
+    pub steps: u32,
+    pub cfg: f32,
+    pub seed: i64,
+}
+
 pub async fn run_generate_image(
-    raw_base_url: String,
-    api_key: String,
-    prompt: String,
-    negative_prompt: String,
-    width: u32,
-    height: u32,
-    steps: u32,
-    cfg: f32,
-    seed: i64,
+    req: ImageGenRequest,
     tx: mpsc::UnboundedSender<PipelineEvent>,
 ) {
-    let clean_url = raw_base_url
+    let clean_url = req
+        .raw_base_url
         .split('?')
         .next()
-        .unwrap_or(&raw_base_url)
+        .unwrap_or(&req.raw_base_url)
         .trim_end_matches('/')
         .to_string();
     let endpoint = format!("{clean_url}/api/generate");
 
     let payload = GenPayload {
-        prompt: prompt.clone(),
-        negative_prompt,
-        width,
-        height,
-        steps,
-        cfg,
-        seed,
+        prompt: req.prompt.clone(),
+        negative_prompt: req.negative_prompt,
+        width: req.width,
+        height: req.height,
+        steps: req.steps,
+        cfg: req.cfg,
+        seed: req.seed,
     };
     let body = match serde_json::to_string(&payload) {
         Ok(b) => b,
@@ -203,7 +208,7 @@ pub async fn run_generate_image(
         "-H",
         "Content-Type: application/json",
         "-H",
-        &format!("X-API-Key: {api_key}"),
+        &format!("X-API-Key: {}", req.api_key),
         "--data-binary",
         &body,
     ];
@@ -223,17 +228,17 @@ pub async fn run_generate_image(
     };
 
     // Fallback to Cloudflare DoH if local DNS has stale negative cache for new trycloudflare.com URLs
-    if !output.status.success() && output.status.code() == Some(6) {
-        if let Ok(retry) = Command::new("curl")
+    if !output.status.success()
+        && output.status.code() == Some(6)
+        && let Ok(retry) = Command::new("curl")
             .args(["--doh-url", "https://1.1.1.1/dns-query"])
             .args(base_args)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .output()
             .await
-        {
-            output = retry;
-        }
+    {
+        output = retry;
     }
 
     if !output.status.success() {
@@ -284,7 +289,7 @@ pub async fn run_generate_image(
 
     let _ = tx.send(PipelineEvent::ImageGenerated(GeneratedImage {
         path,
-        prompt,
+        prompt: req.prompt,
         width: parsed.width,
         height: parsed.height,
         steps: parsed.steps,
