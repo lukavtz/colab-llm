@@ -6,7 +6,8 @@
 
 **Нативный Rust TUI-оркестратор для запуска LLM и генерации изображений на бесплатной Google Colab Tesla T4 — в одно нажатие.**
 
-[![Release](https://img.shields.io/badge/version-0.2.0-7c5cff?style=flat-square)](#установка)
+[![Release](https://img.shields.io/badge/version-0.2.0-7c5cff?style=flat-square)](https://github.com/lukavtz/colab-llm/releases/tag/v0.2.0)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Rust](https://img.shields.io/badge/built%20with-Rust%20%2B%20ratatui-00d4ff?style=flat-square)](https://ratatui.rs/)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows%20(WSL2)-38d39f?style=flat-square)](docs/SETUP.md)
 [![Colab](https://img.shields.io/badge/GPU-Colab%20Tesla%20T4-f59e0b?style=flat-square)](docs/PRESETS.md)
@@ -144,6 +145,8 @@ colab-llm/
 - **[Установка и настройка (включая друга и WSL2)](docs/SETUP.md)**
 - **[Пресеты, VRAM и бенчмарки](docs/PRESETS.md)**
 - **[Native TUI Image Studio и советы по промптам](docs/IMAGE_STUDIO.md)**
+- **[История изменений (CHANGELOG.md)](CHANGELOG.md)**
+- **[Лицензия MIT (LICENSE)](LICENSE)**
 
 ---
 
