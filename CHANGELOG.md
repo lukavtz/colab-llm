@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.2.1] — 2026-12-24
+
+### Улучшено
+- **Muse Glimmer 1.5 30B ускорен в 3.8× на Colab T4 (`3.0 → 11.4 tok/s`)!**
+  - Переведён на новый квант `Muse-Glimmer-1.5-30B-Uncensored-RCO-10650M-IQ3_S_RCO.gguf` (`10.65 ГБ`, всего `−2.1%` Top-1 от старого `IQ3_S`).
+  - Добавлен lossless speculative drafter `dflash-Muse-Glimmer-1.5-30B-Q4_0.gguf` (`1.57 ГБ`, `0.0%` потерь качества, `66%` acceptance rate при `--spec-type draft-dflash2`).
+  - Оптимизированы параметры под T4: `-c 16384 -np 1 -ngl 99 -fa on -ngld 99` (`~12.1 / 15.3 GiB VRAM`).
+- Автоматическая миграция старого пресета `muse-glimmer-30b` в существующем `config.toml`.
+- Добавлена поддержка поля `draft_file` в `Preset` для любых GGUF speculative-драфтеров.
+
 ## [v0.2.0] — 2026-12-24
 
 ### Добавлено

@@ -6,7 +6,7 @@
 
 **Нативный Rust TUI-оркестратор для запуска LLM и генерации изображений на бесплатной Google Colab Tesla T4 — в одно нажатие.**
 
-[![Release](https://img.shields.io/badge/version-0.2.0-7c5cff?style=flat-square)](https://github.com/lukavtz/colab-llm/releases/tag/v0.2.0)
+[![Release](https://img.shields.io/badge/version-0.2.1-7c5cff?style=flat-square)](https://github.com/lukavtz/colab-llm/releases/tag/v0.2.1)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Rust](https://img.shields.io/badge/built%20with-Rust%20%2B%20ratatui-00d4ff?style=flat-square)](https://ratatui.rs/)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows%20(WSL2)-38d39f?style=flat-square)](docs/SETUP.md)
@@ -78,7 +78,7 @@
 | **T4 Fast** *(default)* | LLM | `Qwen4-35B-A3B Uncensored IQ2_S` + `ngram-IQ4_NL` | `48K`, `np 3`, `f16` KV | `~13.9 GiB` | `~30–33 tok/s` |
 | **T4 Quality** | LLM | `Qwen4-35B-A3B Uncensored IQ2_S` + `ngram-Q8_0` | `48K`, `np 3`, `f16` KV | `~13.9 GiB` | `~16–20 tok/s` |
 | **T4 Max Context** | LLM | `Qwen4-35B-A3B Uncensored IQ2_S` + `ngram-IQ4_NL` | `64K`, `np 1`, `f16` KV | `~13.8 GiB` | `~30 tok/s` |
-| **Muse Glimmer 30B** | LLM | `Muse-Glimmer-1.5-30B Uncensored IQ3_S` | `32K`, `np 2`, `f16` KV | `~12.5 GiB` | `~6–10 tok/s` |
+| **Muse Glimmer 30B** | LLM | `Muse-Glimmer-1.5-30B RCO 10.65G` + `dflash-Q4_0` | `16K`, `np 1`, `f16` KV | `~12.1 GiB` | `~11.4 tok/s` (`3.8×`) |
 | **WAI Studio (IMG)** | IMG | `WAI-NSFW-Illustrious SDXL` | `1024×1024`, FP16 | `~10.5 GiB` | `~22–40 s` |
 | **RealVisXL V5** | IMG | `SG161222/RealVisXL_V5.0` | `1024×1024`, FP16 | `~10.5 GiB` | `~22–40 s` |
 

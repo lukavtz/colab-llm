@@ -249,6 +249,7 @@ async fn deploy_inner(
             ("COLAB_LLM_REPO", preset.repo.clone()),
             ("COLAB_LLM_SHARD1", preset.shard1.clone()),
             ("COLAB_LLM_NGRAM", preset.ngram.clone()),
+            ("COLAB_LLM_DRAFT_FILE", preset.draft_file.clone()),
         ],
         &log_tx,
     )
@@ -348,6 +349,7 @@ async fn reconfigure_inner(
             ("COLAB_LLM_REPO", preset.repo.clone()),
             ("COLAB_LLM_SHARD1", preset.shard1.clone()),
             ("COLAB_LLM_NGRAM", preset.ngram.clone()),
+            ("COLAB_LLM_DRAFT_FILE", preset.draft_file.clone()),
         ],
         &log_tx,
     )
@@ -421,6 +423,7 @@ async fn start_server_step(
             ("COLAB_LLM_KV_CACHE", preset.kv_cache.clone()),
             ("COLAB_LLM_ALIAS", preset.alias.clone()),
             ("COLAB_LLM_API_KEY", cfg.api_key.clone()),
+            ("COLAB_LLM_DRAFT_FILE", preset.draft_file.clone()),
             ("COLAB_LLM_EXTRA_ARGS", preset.extra_args.clone()),
         ],
         log_tx,

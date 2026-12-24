@@ -17,6 +17,7 @@ KV_UNIFIED = os.environ.get("COLAB_LLM_KV_UNIFIED", "1") == "1"
 KV_CACHE = os.environ.get("COLAB_LLM_KV_CACHE", "f16").strip()
 ALIAS = os.environ.get("COLAB_LLM_ALIAS", "qwen4-35b-a3b")
 API_KEY = os.environ["COLAB_LLM_API_KEY"].strip()
+DRAFT_FILE = os.environ.get("COLAB_LLM_DRAFT_FILE", "").strip()
 EXTRA_ARGS = os.environ.get("COLAB_LLM_EXTRA_ARGS", "").split()
 LOG = pathlib.Path("/content/llama-server.log")
 
@@ -43,9 +44,14 @@ if NP > 0:
     base_extra.extend(["-np", str(NP)])
 if KV_CACHE and KV_CACHE != "f16":
     base_extra.extend(["-ctk", KV_CACHE, "-ctv", KV_CACHE])
+if DRAFT_FILE:
+    draft_path = MODELS / DRAFT_FILE
+    if draft_path.exists():
+        base_extra.extend(["-md", str(draft_path), "-ngld", "99"])
 base_extra.extend(EXTRA_ARGS)
 
 attempts = [
+    {"ngl": "99" if DRAFT_FILE else "auto", "ctx": CTX, "extra": base_extra},
     {"ngl": "auto", "ctx": CTX, "extra": base_extra},
     {"ngl": "auto", "ctx": min(CTX, 32768), "extra": base_extra},
     {"ngl": "auto", "ctx": min(CTX, 32768), "extra": [*base_extra, "--n-cpu-moe", "999"]},

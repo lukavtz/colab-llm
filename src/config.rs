@@ -25,6 +25,8 @@ pub struct Preset {
     pub repo: String,
     pub shard1: String,
     pub ngram: String,
+    #[serde(default)]
+    pub draft_file: String,
     pub alias: String,
     pub ctx: u32,
     pub np: u32,
@@ -48,6 +50,7 @@ impl Preset {
                 repo: "Abiray/Qwen4-35B-A3B-GSQ-RCO-Uncensored-abliterated-GGUF".into(),
                 shard1: "Qwen4-35B-A3B-Uncensored-GSQ-RCO-IQ2_S-00001-of-00002.gguf".into(),
                 ngram: "ngram/Qwen4-35B-A3B-ngram-IQ4_NL.gguf".into(),
+                draft_file: String::new(),
                 alias: "qwen4-35b-a3b".into(),
                 ctx: 49152,
                 np: 3,
@@ -67,6 +70,7 @@ impl Preset {
                 repo: "Abiray/Qwen4-35B-A3B-GSQ-RCO-Uncensored-abliterated-GGUF".into(),
                 shard1: "Qwen4-35B-A3B-Uncensored-GSQ-RCO-IQ2_S-00001-of-00002.gguf".into(),
                 ngram: "ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf".into(),
+                draft_file: String::new(),
                 alias: "qwen4-35b-a3b".into(),
                 ctx: 49152,
                 np: 3,
@@ -86,6 +90,7 @@ impl Preset {
                 repo: "Abiray/Qwen4-35B-A3B-GSQ-RCO-Uncensored-abliterated-GGUF".into(),
                 shard1: "Qwen4-35B-A3B-Uncensored-GSQ-RCO-IQ2_S-00001-of-00002.gguf".into(),
                 ngram: "ngram/Qwen4-35B-A3B-ngram-IQ4_NL.gguf".into(),
+                draft_file: String::new(),
                 alias: "qwen4-35b-a3b".into(),
                 ctx: 65536,
                 np: 1,
@@ -99,20 +104,21 @@ impl Preset {
                 id: "muse-glimmer-30b".into(),
                 kind: PresetKind::Llm,
                 name: "Muse Glimmer 30B".into(),
-                badge: "DENSE 30B".into(),
-                description: "Meta Muse Glimmer 1.5 30B Uncensored (AtomicChat). Плотная агентная модель — сильный код и тулзы, но медленнее MoE на T4.".into(),
+                badge: "RCO+DFLASH".into(),
+                description: "Meta Muse Glimmer 1.5 30B Uncensored (RCO 10.65 GB) + lossless dflash-Q4_0 drafter. В 3.8× быстрее старого IQ3_S (11.4 vs 3.0 tok/s, -2.1% Top-1).".into(),
                 gpu: "T4".into(),
                 repo: "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF".into(),
-                shard1: "Muse-Glimmer-1.5-30B-Uncensored-IQ3_S.gguf".into(),
+                shard1: "Muse-Glimmer-1.5-30B-Uncensored-RCO-10650M-IQ3_S_RCO.gguf".into(),
                 ngram: String::new(),
+                draft_file: "dflash-Muse-Glimmer-1.5-30B-Q4_0.gguf".into(),
                 alias: "muse-glimmer-1.5-30b".into(),
-                ctx: 32768,
-                np: 2,
+                ctx: 16384,
+                np: 1,
                 kv_unified: true,
                 kv_cache: "f16".into(),
-                expected_speed: "~6-10 tok/s gen (dense 30B)".into(),
-                expected_vram: "~12.5 / 15.3 GiB".into(),
-                extra_args: String::new(),
+                expected_speed: "~11.4 tok/s (dflash2 3.8×)".into(),
+                expected_vram: "~12.1 / 15.3 GiB".into(),
+                extra_args: "-fa on --spec-type draft-dflash2".into(),
             },
             Self {
                 id: "wai-illustrious-sdxl".into(),
@@ -124,6 +130,7 @@ impl Preset {
                 repo: "dhead/wai-nsfw-illustrious-sdxl-v140-sdxl".into(),
                 shard1: String::new(),
                 ngram: String::new(),
+                draft_file: String::new(),
                 alias: "wai-nsfw-illustrious".into(),
                 ctx: 0,
                 np: 1,
@@ -143,6 +150,7 @@ impl Preset {
                 repo: "SG161222/RealVisXL_V5.0".into(),
                 shard1: String::new(),
                 ngram: String::new(),
+                draft_file: String::new(),
                 alias: "realvisxl-v5".into(),
                 ctx: 0,
                 np: 1,
@@ -219,7 +227,12 @@ impl AppConfig {
             cfg.presets = Preset::defaults();
         } else {
             for def in Preset::defaults() {
-                if !cfg.presets.iter().any(|p| p.id == def.id) {
+                if let Some(existing) = cfg.presets.iter_mut().find(|p| p.id == def.id) {
+                    // Auto-upgrade legacy slow Muse Glimmer IQ3_S preset to fast RCO + dflash2
+                    if def.id == "muse-glimmer-30b" && existing.shard1.contains("IQ3_S.gguf") {
+                        *existing = def;
+                    }
+                } else {
                     cfg.presets.push(def);
                 }
             }

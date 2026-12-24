@@ -9,7 +9,7 @@
 | **T4 Fast** *(по умолчанию)* | `Qwen4-35B-A3B Uncensored IQ2_S` | `IQ4_NL` (11.5 ГБ) | `48K` / `np 3` | `f16` unified | `~13.9 / 15.3 GiB` | `~30–33 tok/s` gen, `~360 tok/s` prefill | Лучший баланс для чата, кода и 1–2 субагентов |
 | **T4 Quality** | `Qwen4-35B-A3B Uncensored IQ2_S` | `Q8_0` (21.8 ГБ) | `48K` / `np 3` | `f16` unified | `~13.9 / 15.3 GiB` | `~16–20 tok/s` gen, `~360 tok/s` prefill | Чуть точнее фактологическая память |
 | **T4 Max Context** | `Qwen4-35B-A3B Uncensored IQ2_S` | `IQ4_NL` (11.5 ГБ) | `64K` / `np 1` | `f16` unified | `~13.8 / 15.3 GiB` | `~30 tok/s` gen | Один длинный диалог / соло-агент |
-| **Muse Glimmer 30B** | `Muse-Glimmer-1.5-30B Uncensored IQ3_S` | — (single shard) | `32K` / `np 2` | `f16` unified | `~12.5 / 15.3 GiB` | `~6–10 tok/s` gen | Плотная (dense) агентная модель Meta |
+| **Muse Glimmer 30B** | `Muse-Glimmer-1.5-30B Uncensored RCO 10.65G` + `dflash-Q4_0` | — (single shard + drafter) | `16K` / `np 1` | `f16` unified | `~12.1 / 15.3 GiB` | `~11.4 tok/s` gen (`3.8×`) | Ускоренный `draft-dflash2` (lossless, `66%` accept, `-2.1%` Top-1 vs `IQ3_S`) |
 
 > **Почему нативный `f16` KV вместо `q8_0`?**
 > На архитектуре Tesla T4 (Turing `sm_75`) квантованный KV-кэш включает медленный fallback, из-за чего prefill проседает в 6 раз (`56` против `360 tok/s`), а генерация падает до `~10 tok/s`. Нативный `f16` KV с `--kv-unified` заметно быстрее.
