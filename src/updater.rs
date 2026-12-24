@@ -25,6 +25,10 @@ fn asset_name_for_platform() -> Result<&'static str> {
     {
         Ok("colab-llm-linux-x86_64.tar.gz")
     }
+    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+    {
+        Ok("colab-llm-linux-arm64.tar.gz")
+    }
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     {
         Ok("colab-llm-macos-arm64.tar.gz")
@@ -37,11 +41,17 @@ fn asset_name_for_platform() -> Result<&'static str> {
     {
         Ok("colab-llm-windows-x86_64.zip")
     }
+    #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+    {
+        Ok("colab-llm-windows-arm64.zip")
+    }
     #[cfg(not(any(
         all(target_os = "linux", target_arch = "x86_64"),
+        all(target_os = "linux", target_arch = "aarch64"),
         all(target_os = "macos", target_arch = "aarch64"),
         all(target_os = "macos", target_arch = "x86_64"),
         all(target_os = "windows", target_arch = "x86_64"),
+        all(target_os = "windows", target_arch = "aarch64"),
     )))]
     {
         bail!("Unsupported OS/architecture for auto-update")
@@ -103,7 +113,14 @@ pub fn run_self_update() -> Result<()> {
     println!("colab-llm v{CURRENT_VERSION} — checking https://github.com/{REPO}...");
     let rel = fetch_latest_release()?;
     if !is_newer(&rel.tag_name, CURRENT_VERSION) {
-        println!("Already up to date ({})!", rel.tag_name);
+        if rel.tag_name.trim_start_matches('v') == CURRENT_VERSION {
+            println!("Already up to date ({})!", rel.tag_name);
+        } else {
+            println!(
+                "Already up to date (local v{CURRENT_VERSION}, latest release {})!",
+                rel.tag_name
+            );
+        }
         return Ok(());
     }
 

@@ -6,7 +6,7 @@
 
 **Нативный Rust TUI-оркестратор для запуска LLM и генерации изображений на бесплатной Google Colab Tesla T4 — в одно нажатие.**
 
-[![Release](https://img.shields.io/badge/version-0.2.2-7c5cff?style=flat-square)](https://github.com/lukavtz/colab-llm/releases/tag/v0.2.2)
+[![Release](https://img.shields.io/badge/version-0.2.3-7c5cff?style=flat-square)](https://github.com/lukavtz/colab-llm/releases/tag/v0.2.3)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Rust](https://img.shields.io/badge/built%20with-Rust%20%2B%20ratatui-00d4ff?style=flat-square)](https://ratatui.rs/)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows%20(WSL2)-38d39f?style=flat-square)](docs/SETUP.md)
@@ -88,18 +88,41 @@
 
 ## Быстрый старт
 
-### 1. Скачать релиз
-Возьми готовый архив в разделе **Releases**:
-- **Linux x86_64:** `colab-llm-linux-x86_64.tar.gz`
-- **macOS Apple Silicon (M1–M4):** `colab-llm-macos-arm64.tar.gz`
-- **macOS Intel:** `colab-llm-macos-x86_64.tar.gz`
-- **Windows x86_64:** `colab-llm-windows-x86_64.zip` *(для деплоя в Colab рекомендуется Linux-сборка внутри **WSL2**, так как официальный `google-colab-cli` поддерживает Linux и macOS)*
+### 1. Установка одной командой (auto: `amd64` / `arm64`)
 
-### 2. Запустить
+**Linux / macOS:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/lukavtz/colab-llm/main/install.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/lukavtz/colab-llm/main/install.ps1 | iex
+```
+
+> Скрипты сами определяют ОС и архитектуру (`amd64` / `arm64`), скачивают последний релиз с GitHub, ставят бинарник и проверяют `PATH`.
+> На Windows для деплоя в Colab рекомендуется запускать `install.sh` внутри **WSL2** (так как официальный `google-colab-cli` поддерживает Linux и macOS).
+
+<details>
+<summary><b>Или скачать архив вручную (6 сборок: amd64 + arm64)</b></summary>
+
+- **Linux amd64 (`x86_64`):** `colab-llm-linux-x86_64.tar.gz`
+- **Linux arm64 (`aarch64`):** `colab-llm-linux-arm64.tar.gz`
+- **macOS Apple Silicon (`arm64`):** `colab-llm-macos-arm64.tar.gz`
+- **macOS Intel (`x86_64`):** `colab-llm-macos-x86_64.tar.gz`
+- **Windows amd64 (`x86_64`):** `colab-llm-windows-x86_64.zip`
+- **Windows arm64 (`aarch64`):** `colab-llm-windows-arm64.zip`
+
 ```bash
 tar -xzf colab-llm-linux-x86_64.tar.gz
 chmod +x colab-llm
 ./colab-llm
+```
+</details>
+
+### 2. Запустить
+```bash
+colab-llm
 ```
 
 Обновиться до последнего релиза с GitHub в любой момент:

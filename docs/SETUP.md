@@ -1,15 +1,40 @@
 # Установка и первый запуск
 
-## 1. Скачать готовый релиз
+## 1. Установка одной командой (рекомендуется)
 
-Перейди в раздел **Releases** репозитория и скачай архив под свою систему:
+Скрипты сами определяют ОС и архитектуру (`amd64` / `arm64`), скачивают свежий релиз и добавляют бинарник в `PATH`:
 
-| Система | Архив | Примечание |
-| --- | --- | --- |
-| Linux x86_64 | `colab-llm-linux-x86_64.tar.gz` | Нативная работа из коробки |
-| macOS Apple Silicon (M1–M4) | `colab-llm-macos-arm64.tar.gz` | Нативная работа из коробки |
-| macOS Intel | `colab-llm-macos-x86_64.tar.gz` | Нативная работа из коробки |
-| Windows x86_64 | `colab-llm-windows-x86_64.zip` | Сам TUI запускается нативно, но для деплоя в Colab рекомендуется Linux-сборка внутри **WSL2** (ограничение `google-colab-cli`) |
+### Linux / macOS (`install.sh`)
+```bash
+curl -fsSL https://raw.githubusercontent.com/lukavtz/colab-llm/main/install.sh | bash
+```
+
+Опции:
+- Конкретная версия: `curl -fsSL https://raw.githubusercontent.com/lukavtz/colab-llm/main/install.sh | bash -s -- --version v0.2.3`
+- Системная установка в `/usr/local/bin`: `... | bash -s -- --system`
+- Удаление: `... | bash -s -- --uninstall`
+
+### Windows PowerShell (`install.ps1`)
+```powershell
+irm https://raw.githubusercontent.com/lukavtz/colab-llm/main/install.ps1 | iex
+```
+
+Опции:
+- Конкретная версия: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukavtz/colab-llm/main/install.ps1))) -Version v0.2.3`
+- Удаление: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/lukavtz/colab-llm/main/install.ps1))) -Uninstall`
+
+---
+
+## 2. Скачать готовый релиз вручную
+
+| Система | Архитектура | Архив | Примечание |
+| --- | --- | --- | --- |
+| Linux | `amd64` (`x86_64`) | `colab-llm-linux-x86_64.tar.gz` | Нативная работа |
+| Linux | `arm64` (`aarch64`) | `colab-llm-linux-arm64.tar.gz` | Raspberry Pi, ARM-серверы, Asahi |
+| macOS | `arm64` (M1–M4) | `colab-llm-macos-arm64.tar.gz` | Нативная работа |
+| macOS | `amd64` (Intel) | `colab-llm-macos-x86_64.tar.gz` | Нативная работа |
+| Windows | `amd64` (`x86_64`) | `colab-llm-windows-x86_64.zip` | Для деплоя в Colab рекомендуется **WSL2** |
+| Windows | `arm64` (`aarch64`) | `colab-llm-windows-arm64.zip` | Для деплоя в Colab рекомендуется **WSL2** |
 
 ### Linux / macOS
 ```bash
@@ -25,8 +50,8 @@ mv colab-llm ~/.local/bin/colab-llm
 
 ### Windows (через WSL2 — рекомендуется)
 1. Открой терминал **WSL2** (Ubuntu).
-2. Скачай и распакуй `colab-llm-linux-x86_64.tar.gz`.
-3. Запусти `./colab-llm`.
+2. Выполни `curl -fsSL https://raw.githubusercontent.com/lukavtz/colab-llm/main/install.sh | bash`.
+3. Запусти `colab-llm`.
 
 ---
 

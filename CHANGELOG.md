@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.2.3] — 2026-12-24
+
+### Добавлено
+- Красивые one-line установщики **`install.sh`** (Linux & macOS) и **`install.ps1`** (Windows PowerShell) с ASCII-баннером, автоопределением ОС и архитектуры (`amd64` / `arm64`), индикацией прогресса, проверкой/обновлением `PATH`, снятием macOS quarantine и поддержкой `--version` / `--uninstall`.
+- Расширена матрица релизов и `colab-llm update` до **6 таргетов**: `linux-x86_64`, `linux-arm64`, `macos-arm64`, `macos-x86_64`, `windows-x86_64`, `windows-arm64`.
+- Улучшено сообщение `colab-llm update`, когда локальная версия новее последнего опубликованного релиза.
+
 ## [v0.2.2] — 2026-12-24
 
 ### Добавлено
