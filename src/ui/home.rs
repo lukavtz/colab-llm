@@ -1,5 +1,6 @@
 use crate::app::App;
 use crate::config::PresetKind;
+use crate::i18n::{preset_badge, preset_description, preset_speed, Language};
 use crate::ui::art;
 use ratatui::layout::{Alignment, Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -46,7 +47,10 @@ fn render_banner(f: &mut Frame, app: &App, area: Rect) {
         .collect();
 
     let tagline = art::shimmer_text(
-        "One-button LLM & Image Studio orchestrator for Google Colab",
+        app.config.language.pick(
+            "Оркестратор LLM и студии изображений для Google Colab в одно нажатие",
+            "One-button LLM & Image Studio orchestrator for Google Colab",
+        ),
         app.tick,
     );
     let mut sub_spans = vec![Span::styled("── ", Style::default().fg(Color::DarkGray))];
@@ -149,18 +153,19 @@ fn render_preset_cards(f: &mut Frame, app: &App, area: Rect) {
             format!("{} • {}K • np {}", preset.gpu, preset.ctx / 1024, preset.np)
         };
 
+        let lang = app.config.language;
         let body = vec![
             Line::from(vec![
                 Span::styled(format!("{marker}{icon} {}", preset.name), title_style),
             ]),
             Line::from(Span::styled(
-                format!("[{}]", preset.badge),
+                format!("[{}]", preset_badge(lang, &preset.id, &preset.badge)),
                 Style::default().fg(badge_color).add_modifier(Modifier::BOLD),
             )),
             Line::from(Span::styled(meta_line, Style::default().fg(Color::White))),
             Line::from(Span::styled(ngram_short, Style::default().fg(Color::Gray))),
             Line::from(Span::styled(
-                preset.expected_speed.clone(),
+                preset_speed(lang, &preset.id, &preset.expected_speed),
                 Style::default().fg(Color::Green),
             )),
             Line::from(vec![
@@ -179,7 +184,11 @@ fn render_preset_cards(f: &mut Frame, app: &App, area: Rect) {
             .borders(Borders::ALL)
             .border_type(border_type)
             .border_style(Style::default().fg(border_color))
-            .title(if selected { " ✦ SELECTED " } else { "" });
+            .title(if selected {
+                lang.pick(" ✦ ВЫБРАНО ", " ✦ SELECTED ")
+            } else {
+                ""
+            });
         f.render_widget(
             Paragraph::new(body).block(block).wrap(Wrap { trim: true }),
             card_areas[i],
@@ -193,40 +202,53 @@ fn render_bottom_row(f: &mut Frame, app: &App, area: Rect) {
         .constraints([Constraint::Min(30), Constraint::Length(26)])
         .split(area);
 
+    let lang = app.config.language;
     let p = app.config.active_preset();
     let is_image = p.kind == PresetKind::Image;
 
     let bin_source = if !app.config.server_binary_url.trim().is_empty() {
         format!("URL ({})", app.config.server_binary_url)
     } else if !app.config.server_binary_path.trim().is_empty() {
-        format!("Local ({})", app.config.server_binary_path)
+        match lang {
+            Language::Ru => format!("Локальный ({})", app.config.server_binary_path),
+            Language::En => format!("Local ({})", app.config.server_binary_path),
+        }
     } else {
-        "Not configured (press [e] to set URL or path)".into()
+        lang.pick(
+            "Не настроено (нажми [e], чтобы указать URL или путь)",
+            "Not configured (press [e] to set URL or path)",
+        )
+        .into()
     };
 
+    let desc = preset_description(lang, &p.id, &p.description);
     let detail_lines = if is_image {
         vec![
             Line::from(vec![
-                Span::styled("  Mode   : ", Style::default().fg(Color::DarkGray)),
+                Span::styled(lang.pick("  Режим  : ", "  Mode   : "), Style::default().fg(Color::DarkGray)),
                 Span::styled(
-                    "Image Studio (Native TUI + Web UI)",
+                    lang.pick(
+                        "Студия изображений (TUI + Web UI)",
+                        "Image Studio (Native TUI + Web UI)",
+                    ),
                     Style::default().fg(Color::Magenta).add_modifier(Modifier::BOLD),
                 ),
             ]),
             Line::from(vec![
-                Span::styled("  Model  : ", Style::default().fg(Color::DarkGray)),
+                Span::styled(lang.pick("  Модель : ", "  Model  : "), Style::default().fg(Color::DarkGray)),
                 Span::styled(&p.repo, Style::default().fg(Color::White)),
             ]),
             Line::from(vec![
-                Span::styled("  Output : ", Style::default().fg(Color::DarkGray)),
+                Span::styled(lang.pick("  Папка  : ", "  Output : "), Style::default().fg(Color::DarkGray)),
                 Span::styled("~/Pictures/colab-llm/", Style::default().fg(Color::Cyan)),
             ]),
             Line::from(vec![
-                Span::styled("  Live   : ", Style::default().fg(Color::DarkGray)),
+                Span::styled(lang.pick("  Статус : ", "  Live   : "), Style::default().fg(Color::DarkGray)),
                 Span::styled(
-                    app.base_url
-                        .as_deref()
-                        .unwrap_or("not started yet — press [Enter] to launch"),
+                    app.base_url.as_deref().unwrap_or(lang.pick(
+                        "ещё не запущено — нажми [Enter] для запуска",
+                        "not started yet — press [Enter] to launch",
+                    )),
                     Style::default().fg(if app.base_url.is_some() {
                         Color::Green
                     } else {
@@ -236,18 +258,18 @@ fn render_bottom_row(f: &mut Frame, app: &App, area: Rect) {
             ]),
             Line::from(""),
             Line::from(Span::styled(
-                format!("  {}", p.description),
+                format!("  {desc}"),
                 Style::default().fg(Color::Gray),
             )),
         ]
     } else {
         vec![
             Line::from(vec![
-                Span::styled("  Model  : ", Style::default().fg(Color::DarkGray)),
+                Span::styled(lang.pick("  Модель : ", "  Model  : "), Style::default().fg(Color::DarkGray)),
                 Span::styled(&p.repo, Style::default().fg(Color::White)),
             ]),
             Line::from(vec![
-                Span::styled("  Shard  : ", Style::default().fg(Color::DarkGray)),
+                Span::styled(lang.pick("  Шард   : ", "  Shard  : "), Style::default().fg(Color::DarkGray)),
                 Span::styled(
                     if p.shard1.is_empty() { "—" } else { &p.shard1 },
                     Style::default().fg(Color::Gray),
@@ -259,23 +281,23 @@ fn render_bottom_row(f: &mut Frame, app: &App, area: Rect) {
                     format!(
                         "{}  │  unified: {}  │  alias: {}",
                         p.kv_cache,
-                        if p.kv_unified { "on" } else { "off" },
+                        lang.on_off(p.kv_unified),
                         p.alias
                     ),
                     Style::default().fg(Color::Cyan),
                 ),
             ]),
             Line::from(vec![
-                Span::styled("  Binary : ", Style::default().fg(Color::DarkGray)),
+                Span::styled(lang.pick("  Бинарь : ", "  Binary : "), Style::default().fg(Color::DarkGray)),
                 Span::styled(bin_source, Style::default().fg(Color::Gray)),
             ]),
             Line::from(vec![
                 Span::styled("  pi     : ", Style::default().fg(Color::DarkGray)),
                 Span::styled(
                     if app.config.auto_update_pi {
-                        "auto-configure on deploy"
+                        lang.pick("автонастройка при деплое", "auto-configure on deploy")
                     } else {
-                        "disabled"
+                        lang.pick("выключено", "disabled")
                     },
                     Style::default().fg(if app.config.auto_update_pi {
                         Color::Green
@@ -286,16 +308,16 @@ fn render_bottom_row(f: &mut Frame, app: &App, area: Rect) {
             ]),
             Line::from(""),
             Line::from(Span::styled(
-                format!("  {}", p.description),
+                format!("  {desc}"),
                 Style::default().fg(Color::Gray),
             )),
         ]
     };
 
     let summary_title = if app.base_url.is_some() {
-        " Launch Summary  ● LIVE URL SAVED "
+        lang.pick(" Сводка запуска  ● URL СОХРАНЁН ", " Launch Summary  ● LIVE URL SAVED ")
     } else {
-        " Launch Summary "
+        lang.pick(" Сводка запуска ", " Launch Summary ")
     };
     let details_block = Block::default()
         .title(summary_title)
@@ -331,16 +353,20 @@ fn render_bottom_row(f: &mut Frame, app: &App, area: Rect) {
     }
     r_lines.push(Line::from(""));
     let cta = if is_image && app.base_url.is_some() {
-        "[i] Open Studio"
+        lang.pick("[i] Открыть студию", "[i] Open Studio")
     } else {
-        "Enter → Launch!"
+        lang.pick("Enter → Запуск!", "Enter → Launch!")
     };
     r_lines.push(Line::from(Span::styled(
         cta,
         Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
     )));
     let rocket_block = Block::default()
-        .title(if is_image && app.base_url.is_some() { " Studio Ready " } else { " Ready " })
+        .title(if is_image && app.base_url.is_some() {
+            lang.pick(" Студия готова ", " Studio Ready ")
+        } else {
+            lang.pick(" Готово ", " Ready ")
+        })
         .borders(Borders::ALL)
         .border_type(BorderType::Rounded)
         .border_style(Style::default().fg(if is_image && app.base_url.is_some() {

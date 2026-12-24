@@ -1,4 +1,5 @@
-use crate::app::{App, SETTINGS_FIELDS};
+use crate::app::{settings_label, App, SETTINGS_FIELDS};
+use crate::i18n::Language;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -11,12 +12,19 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         .constraints([Constraint::Min(10), Constraint::Length(3)])
         .split(area);
 
+    let lang = app.config.language;
     let mut lines = Vec::new();
     lines.push(Line::from(Span::styled(
-        format!(
-            "  Editing preset: {}  (saved to ~/.config/colab-llm/config.toml)",
-            app.config.active_preset().name
-        ),
+        match lang {
+            Language::Ru => format!(
+                "  Редактирование пресета: {}  (сохраняется в ~/.config/colab-llm/config.toml)",
+                app.config.active_preset().name
+            ),
+            Language::En => format!(
+                "  Editing preset: {}  (saved to ~/.config/colab-llm/config.toml)",
+                app.config.active_preset().name
+            ),
+        },
         Style::default().fg(Color::DarkGray),
     )));
     lines.push(Line::from(""));
@@ -43,21 +51,30 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         };
 
         lines.push(Line::from(vec![
-            Span::styled(format!("{pointer}{:<22}", field.label), label_style),
+            Span::styled(
+                format!("{pointer}{:<22}", settings_label(lang, field.kind)),
+                label_style,
+            ),
             Span::styled(val, val_style),
         ]));
     }
 
     let block = Block::default()
-        .title(" Settings & Presets ")
+        .title(lang.pick(" Настройки и пресеты ", " Settings & Presets "))
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::Cyan));
     f.render_widget(Paragraph::new(lines).block(block), chunks[0]);
 
     let help = if app.editing {
-        "  Editing mode: type value, [Enter] save, [Esc] cancel"
+        lang.pick(
+            "  Режим ввода: набери значение, [Enter] сохранить, [Esc] отмена",
+            "  Editing mode: type value, [Enter] save, [Esc] cancel",
+        )
     } else {
-        "  Tip: For friends, set llama-server URL to a GitHub Release so Colab downloads it in 2s instead of uploading 80 MB."
+        lang.pick(
+            "  Совет: укажи URL на llama-server в GitHub Releases — Colab скачает его за 2с вместо загрузки 80 МБ.",
+            "  Tip: For friends, set llama-server URL to a GitHub Release so Colab downloads it in 2s instead of uploading 80 MB.",
+        )
     };
     let tip_block = Block::default()
         .borders(Borders::ALL)

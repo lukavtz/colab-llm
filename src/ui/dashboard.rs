@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::i18n::Language;
 use crate::ui::art;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -16,57 +17,87 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         ])
         .split(area);
 
+    let lang = app.config.language;
     // Row 1: Endpoint Card
-    let url = app.base_url.as_deref().unwrap_or("(unknown)");
+    let url = app.base_url.as_deref().unwrap_or(lang.pick("(неизвестно)", "(unknown)"));
     let preset = app.config.active_preset();
     let is_image = preset.kind == crate::config::PresetKind::Image;
     let model_meta = if is_image {
-        format!("   ({}  •  Native TUI Studio + Keep-Alive)", preset.name)
+        match lang {
+            Language::Ru => format!("   ({}  •  TUI-студия + Keep-Alive)", preset.name),
+            Language::En => format!("   ({}  •  Native TUI Studio + Keep-Alive)", preset.name),
+        }
     } else {
         format!("   ({}  •  ctx {}K  •  np {})", preset.name, preset.ctx / 1024, preset.np)
     };
     let conn_lines = vec![
         Line::from(vec![
             Span::styled(
-                if is_image { "  Web Link : " } else { "  Base URL : " },
+                if is_image {
+                    lang.pick("  Веб-ссылка: ", "  Web Link : ")
+                } else {
+                    "  Base URL  : "
+                },
                 Style::default().fg(Color::DarkGray),
             ),
             Span::styled(url, Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
         ]),
         Line::from(vec![
-            Span::styled("  API Key  : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                lang.pick("  API-ключ  : ", "  API Key  : "),
+                Style::default().fg(Color::DarkGray),
+            ),
             Span::styled(&app.config.api_key, Style::default().fg(Color::Yellow)),
         ]),
         Line::from(vec![
-            Span::styled("  Model    : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                lang.pick("  Модель    : ", "  Model    : "),
+                Style::default().fg(Color::DarkGray),
+            ),
             Span::styled(&preset.alias, Style::default().fg(Color::White).add_modifier(Modifier::BOLD)),
             Span::styled(model_meta, Style::default().fg(Color::DarkGray)),
         ]),
         Line::from(vec![
-            Span::styled("  pi cfg   : ", Style::default().fg(Color::DarkGray)),
+            Span::styled("  pi cfg    : ", Style::default().fg(Color::DarkGray)),
             Span::styled(
                 if app.pi_updated {
-                    "synced (~/.pi/agent/models.json) — press [p] to chat"
+                    lang.pick(
+                        "синхронизировано (~/.pi/agent/models.json) — жми [p] для чата",
+                        "synced (~/.pi/agent/models.json) — press [p] to chat",
+                    )
                 } else {
-                    "not synced (press [r] or edit settings)"
+                    lang.pick(
+                        "не синхронизировано (жми [r] или открой настройки)",
+                        "not synced (press [r] or edit settings)",
+                    )
                 },
                 Style::default().fg(if app.pi_updated { Color::Green } else { Color::DarkGray }),
             ),
         ]),
         Line::from(vec![
-            Span::styled("  KeepAlive: ", Style::default().fg(Color::DarkGray)),
+            Span::styled("  KeepAlive : ", Style::default().fg(Color::DarkGray)),
             Span::styled(
                 if app.config.keep_alive {
-                    format!("ON (ping every {}s)", app.config.keep_alive_secs)
+                    match lang {
+                        Language::Ru => format!("ВКЛ (пинг каждые {}с)", app.config.keep_alive_secs),
+                        Language::En => format!("ON (ping every {}s)", app.config.keep_alive_secs),
+                    }
                 } else {
-                    "OFF (Colab may idle-stop!)".into()
+                    lang.pick(
+                        "ВЫКЛ (Colab может отключиться по простою!)",
+                        "OFF (Colab may idle-stop!)",
+                    )
+                    .into()
                 },
                 Style::default().fg(if app.config.keep_alive { Color::Green } else { Color::Red }),
             ),
         ]),
     ];
     let conn_block = Block::default()
-        .title(" OpenAI-Compatible API Endpoint ")
+        .title(lang.pick(
+            " OpenAI-совместимый API-эндпоинт ",
+            " OpenAI-Compatible API Endpoint ",
+        ))
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::Green));
     f.render_widget(Paragraph::new(conn_lines).block(conn_block), rows[0]);
@@ -78,7 +109,7 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         .split(rows[1]);
 
     let gauge_block = Block::default()
-        .title(" Hardware Resources ")
+        .title(lang.pick(" Ресурсы железа ", " Hardware Resources "))
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::Cyan));
     let gauge_inner = gauge_block.inner(cols[0]);
@@ -113,7 +144,8 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
             m.gpu_name.clone(),
         )
     } else {
-        (0.0, "waiting for poll...".into(), 0.0, "waiting for poll...".into(), "GPU".into())
+        let waiting = lang.pick("ожидание опроса...", "waiting for poll...");
+        (0.0, waiting.into(), 0.0, waiting.into(), "GPU".into())
     };
 
     f.render_widget(
@@ -131,7 +163,10 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         g_rows[1],
     );
     f.render_widget(
-        Paragraph::new(Line::from(Span::styled(" System RAM", Style::default().fg(Color::Gray)))),
+        Paragraph::new(Line::from(Span::styled(
+            lang.pick(" Системная RAM", " System RAM"),
+            Style::default().fg(Color::Gray),
+        ))),
         g_rows[2],
     );
     f.render_widget(
@@ -147,18 +182,24 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
     if let Some(ref m) = app.metrics {
         let gen_speed = m
             .last_gen_tps
-            .map(|v| format!("{v:.1} tok/s"))
+            .map(|v| match lang {
+                Language::Ru => format!("{v:.1} ток/с"),
+                Language::En => format!("{v:.1} tok/s"),
+            })
             .unwrap_or_else(|| "—".into());
         let pre = m
             .last_prompt_tps
-            .map(|v| format!("{v:.1} tok/s"))
+            .map(|v| match lang {
+                Language::Ru => format!("{v:.1} ток/с"),
+                Language::En => format!("{v:.1} tok/s"),
+            })
             .unwrap_or_else(|| "—".into());
         perf_lines.push(Line::from(vec![
-            Span::styled("  Gen Speed : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(lang.pick("  Скорость  : ", "  Gen Speed : "), Style::default().fg(Color::DarkGray)),
             Span::styled(gen_speed, Style::default().fg(Color::Green).add_modifier(Modifier::BOLD)),
         ]));
         perf_lines.push(Line::from(vec![
-            Span::styled("  Prefill   : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(lang.pick("  Префилл   : ", "  Prefill   : "), Style::default().fg(Color::DarkGray)),
             Span::styled(pre, Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD)),
         ]));
         perf_lines.push(Line::from(vec![
@@ -167,45 +208,59 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
                 if m.llama_healthy {
                     format!("OK (PID {})", m.llama_pid.unwrap_or(0))
                 } else {
-                    "DOWN".into()
+                    lang.pick("УПАЛ", "DOWN").into()
                 },
                 Style::default().fg(if m.llama_healthy { Color::Green } else { Color::Red }),
             ),
         ]));
         perf_lines.push(Line::from(vec![
-            Span::styled("  tunnel    : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(lang.pick("  туннель   : ", "  tunnel    : "), Style::default().fg(Color::DarkGray)),
             Span::styled(
                 match m.tunnel_pid {
                     Some(pid) => format!("OK (PID {pid})"),
-                    None => "DOWN".into(),
+                    None => lang.pick("УПАЛ", "DOWN").into(),
                 },
                 Style::default().fg(if m.tunnel_pid.is_some() { Color::Green } else { Color::Red }),
             ),
         ]));
     } else if let Some(ref err) = app.metrics_err {
         perf_lines.push(Line::from(Span::styled(
-            format!("  Poll err: {err}"),
+            match lang {
+                Language::Ru => format!("  Ошибка опроса: {err}"),
+                Language::En => format!("  Poll err: {err}"),
+            },
             Style::default().fg(Color::Red),
         )));
     } else {
         perf_lines.push(Line::from(Span::styled(
-            format!("  {} polling VM metrics...", art::spinner(app.tick)),
+            format!(
+                "  {} {}",
+                art::spinner(app.tick),
+                lang.pick("опрос метрик VM...", "polling VM metrics...")
+            ),
             Style::default().fg(Color::Yellow),
         )));
     }
     if let Some(last) = app.last_poll {
         perf_lines.push(Line::from(Span::styled(
-            format!("  Last ping : {}s ago", last.elapsed().as_secs()),
+            match lang {
+                Language::Ru => format!("  Посл. пинг: {}с назад", last.elapsed().as_secs()),
+                Language::En => format!("  Last ping : {}s ago", last.elapsed().as_secs()),
+            },
             Style::default().fg(Color::DarkGray),
         )));
     }
     perf_lines.push(Line::from(Span::styled(
-        format!("  Signal    : {}", art::pulse_wave(app.tick, 14)),
+        format!(
+            "{}{}",
+            lang.pick("  Сигнал    : ", "  Signal    : "),
+            art::pulse_wave(app.tick, 14)
+        ),
         Style::default().fg(Color::Green),
     )));
 
     let perf_block = Block::default()
-        .title(" Live Metrics ")
+        .title(lang.pick(" Живые метрики ", " Live Metrics "))
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::DarkGray));
     f.render_widget(Paragraph::new(perf_lines).block(perf_block), cols[1]);
@@ -220,7 +275,7 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         .map(|l| Line::from(Span::styled(format!(" {l}"), Style::default().fg(Color::Gray))))
         .collect();
     let log_block = Block::default()
-        .title(" Activity Log ")
+        .title(lang.pick(" Журнал активности ", " Activity Log "))
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::DarkGray));
     f.render_widget(

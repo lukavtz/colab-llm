@@ -167,6 +167,10 @@ impl Preset {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default)]
+    pub language: crate::i18n::Language,
+    #[serde(default)]
+    pub language_selected: bool,
+    #[serde(default)]
     pub setup_completed: bool,
     pub session_name: String,
     pub selected_preset: usize,
@@ -190,6 +194,8 @@ impl Default for AppConfig {
             .unwrap_or_default();
 
         Self {
+            language: crate::i18n::Language::Ru,
+            language_selected: false,
             setup_completed: false,
             session_name: "qwen4".into(),
             selected_preset: 0,

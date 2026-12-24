@@ -1,6 +1,6 @@
 [package]
 name = "colab-llm"
-version = "0.2.3"
+version = "0.2.4"
 edition = "2024"
 description = "One-button Rust TUI for deploying Qwen4 / GGUF models on Google Colab with llama-server and Cloudflare tunnel"
 

@@ -18,10 +18,14 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         .constraints([Constraint::Min(40), Constraint::Length(26)])
         .split(cols[0]);
 
+    let lang = app.config.language;
     // Step list
     let elapsed = app
         .deploy_started
-        .map(|s| format!("{}s", s.elapsed().as_secs()))
+        .map(|s| match lang {
+            crate::i18n::Language::Ru => format!("{}с", s.elapsed().as_secs()),
+            crate::i18n::Language::En => format!("{}s", s.elapsed().as_secs()),
+        })
         .unwrap_or_default();
 
     let mut step_lines = Vec::new();
@@ -54,13 +58,19 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
     if let Some(ref err) = app.deploy_failed {
         step_lines.push(Line::from(""));
         step_lines.push(Line::from(Span::styled(
-            format!("  Failed: {err}"),
+            match lang {
+                crate::i18n::Language::Ru => format!("  Ошибка: {err}"),
+                crate::i18n::Language::En => format!("  Failed: {err}"),
+            },
             Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
         )));
     }
 
     let steps_block = Block::default()
-        .title(format!(" Deploy Pipeline  [{elapsed}] "))
+        .title(format!(
+            " {}  [{elapsed}] ",
+            lang.pick("Пайплайн развёртывания", "Deploy Pipeline")
+        ))
         .borders(Borders::ALL)
         .border_style(Style::default().fg(if app.deploy_failed.is_some() {
             Color::Red
@@ -78,7 +88,10 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
             Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
         )));
     }
-    let shimmer = art::shimmer_text("Provisioning GPU...", app.tick);
+    let shimmer = art::shimmer_text(
+        lang.pick("Выделяю GPU...", "Provisioning GPU..."),
+        app.tick,
+    );
     let shimmer_spans: Vec<Span> = shimmer
         .into_iter()
         .map(|(ch, bright)| {
@@ -123,7 +136,7 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         .collect();
 
     let log_block = Block::default()
-        .title(" Live Output ")
+        .title(lang.pick(" Живой вывод ", " Live Output "))
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::DarkGray));
     f.render_widget(
@@ -136,15 +149,22 @@ pub fn render_oauth_modal(f: &mut Frame, app: &App, oauth: &OAuthModal, area: Re
     let popup = centered_rect(80, 48, area);
     f.render_widget(Clear, popup);
 
+    let lang = app.config.language;
     let lines = vec![
         Line::from(""),
         Line::from(Span::styled(
-            "Google Colab OAuth Authorization Required",
+            lang.pick(
+                "Требуется авторизация Google Colab OAuth",
+                "Google Colab OAuth Authorization Required",
+            ),
             Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
         )),
         Line::from(""),
         Line::from(Span::styled(
-            "1. Open this URL in your browser (press [Ctrl+Y] to copy URL):",
+            lang.pick(
+                "1. Открой эту ссылку в браузере (жми [Ctrl+Y] чтобы скопировать):",
+                "1. Open this URL in your browser (press [Ctrl+Y] to copy URL):",
+            ),
             Style::default().fg(Color::Gray),
         )),
         Line::from(Span::styled(
@@ -153,7 +173,10 @@ pub fn render_oauth_modal(f: &mut Frame, app: &App, oauth: &OAuthModal, area: Re
         )),
         Line::from(""),
         Line::from(Span::styled(
-            "2. Paste the authorization code below and press [Enter]:",
+            lang.pick(
+                "2. Вставь код авторизации ниже и нажми [Enter]:",
+                "2. Paste the authorization code below and press [Enter]:",
+            ),
             Style::default().fg(Color::Gray),
         )),
         Line::from(Span::styled(
@@ -163,7 +186,7 @@ pub fn render_oauth_modal(f: &mut Frame, app: &App, oauth: &OAuthModal, area: Re
     ];
 
     let block = Block::default()
-        .title(" Google Sign-In ")
+        .title(lang.pick(" Вход в Google ", " Google Sign-In "))
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::Yellow));
     f.render_widget(

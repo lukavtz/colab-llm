@@ -7,26 +7,6 @@ use serde::Deserialize;
 use std::path::Path;
 use tokio::sync::mpsc;
 
-pub const STEP_TITLES: &[&str] = &[
-    "Проверка colab CLI и авторизации Google",
-    "Поднятие GPU-сессии в Colab",
-    "Доставка llama-server и проверка CUDA",
-    "Скачивание шардов модели (HF)",
-    "Запуск llama-server + API-ключа",
-    "Cloudflare-туннель и тест защиты 401",
-    "Интеграция с pi",
-];
-
-pub const IMAGE_STEP_TITLES: &[&str] = &[
-    "Проверка colab CLI и авторизации Google",
-    "Поднятие GPU-сессии в Colab",
-    "Установка diffusers + FastAPI",
-    "Загрузка WAI Studio UI и бэкенда",
-    "Загрузка WAI-NSFW-Illustrious на T4",
-    "Cloudflare-туннель и автоссылка",
-    "Готово к генерации (native TUI + Web)",
-];
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepState {
     Pending,

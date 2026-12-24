@@ -1,7 +1,8 @@
 use crate::colab::VmMetrics;
 use crate::config::AppConfig;
+use crate::i18n::{step_titles, Language};
 use crate::image_studio::ImageStudioState;
-use crate::pipeline::{PipelineEvent, StepState, IMAGE_STEP_TITLES, STEP_TITLES};
+use crate::pipeline::{PipelineEvent, StepState};
 use std::collections::VecDeque;
 use std::time::Instant;
 
@@ -9,6 +10,7 @@ pub const MAX_LOGS: usize = 300;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
+    Language,
     Wizard,
     Home,
     Settings,
@@ -32,12 +34,12 @@ pub struct OAuthModal {
 
 #[derive(Debug, Clone)]
 pub struct SettingsField {
-    pub label: &'static str,
     pub kind: FieldKind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FieldKind {
+    Language,
     SessionName,
     Gpu,
     Ctx,
@@ -54,20 +56,54 @@ pub enum FieldKind {
 }
 
 pub const SETTINGS_FIELDS: &[SettingsField] = &[
-    SettingsField { label: "Session Name", kind: FieldKind::SessionName },
-    SettingsField { label: "GPU Type", kind: FieldKind::Gpu },
-    SettingsField { label: "Context Window", kind: FieldKind::Ctx },
-    SettingsField { label: "Slots (-np)", kind: FieldKind::Np },
-    SettingsField { label: "KV Cache Type", kind: FieldKind::KvCache },
-    SettingsField { label: "Unified KV", kind: FieldKind::KvUnified },
-    SettingsField { label: "N-gram Shard", kind: FieldKind::Ngram },
-    SettingsField { label: "Model Alias", kind: FieldKind::Alias },
-    SettingsField { label: "API Key", kind: FieldKind::ApiKey },
-    SettingsField { label: "llama-server URL", kind: FieldKind::ServerUrl },
-    SettingsField { label: "Local llama-server", kind: FieldKind::ServerPath },
-    SettingsField { label: "Auto-update pi", kind: FieldKind::AutoPi },
-    SettingsField { label: "Keep-Alive", kind: FieldKind::KeepAlive },
+    SettingsField { kind: FieldKind::Language },
+    SettingsField { kind: FieldKind::SessionName },
+    SettingsField { kind: FieldKind::Gpu },
+    SettingsField { kind: FieldKind::Ctx },
+    SettingsField { kind: FieldKind::Np },
+    SettingsField { kind: FieldKind::KvCache },
+    SettingsField { kind: FieldKind::KvUnified },
+    SettingsField { kind: FieldKind::Ngram },
+    SettingsField { kind: FieldKind::Alias },
+    SettingsField { kind: FieldKind::ApiKey },
+    SettingsField { kind: FieldKind::ServerUrl },
+    SettingsField { kind: FieldKind::ServerPath },
+    SettingsField { kind: FieldKind::AutoPi },
+    SettingsField { kind: FieldKind::KeepAlive },
 ];
+
+pub fn settings_label(lang: Language, kind: FieldKind) -> &'static str {
+    match (lang, kind) {
+        (Language::Ru, FieldKind::Language) => "Язык / Language",
+        (Language::Ru, FieldKind::SessionName) => "Имя сессии",
+        (Language::Ru, FieldKind::Gpu) => "Тип GPU",
+        (Language::Ru, FieldKind::Ctx) => "Контекстное окно",
+        (Language::Ru, FieldKind::Np) => "Слоты (-np)",
+        (Language::Ru, FieldKind::KvCache) => "Тип KV-кэша",
+        (Language::Ru, FieldKind::KvUnified) => "Единый KV-кэш",
+        (Language::Ru, FieldKind::Ngram) => "N-gram шард",
+        (Language::Ru, FieldKind::Alias) => "Алиас модели",
+        (Language::Ru, FieldKind::ApiKey) => "API-ключ",
+        (Language::Ru, FieldKind::ServerUrl) => "URL llama-server",
+        (Language::Ru, FieldKind::ServerPath) => "Лок. llama-server",
+        (Language::Ru, FieldKind::AutoPi) => "Автонастройка pi",
+        (Language::Ru, FieldKind::KeepAlive) => "Keep-Alive",
+        (Language::En, FieldKind::Language) => "Language / Язык",
+        (Language::En, FieldKind::SessionName) => "Session Name",
+        (Language::En, FieldKind::Gpu) => "GPU Type",
+        (Language::En, FieldKind::Ctx) => "Context Window",
+        (Language::En, FieldKind::Np) => "Slots (-np)",
+        (Language::En, FieldKind::KvCache) => "KV Cache Type",
+        (Language::En, FieldKind::KvUnified) => "Unified KV",
+        (Language::En, FieldKind::Ngram) => "N-gram Shard",
+        (Language::En, FieldKind::Alias) => "Model Alias",
+        (Language::En, FieldKind::ApiKey) => "API Key",
+        (Language::En, FieldKind::ServerUrl) => "llama-server URL",
+        (Language::En, FieldKind::ServerPath) => "Local llama-server",
+        (Language::En, FieldKind::AutoPi) => "Auto-update pi",
+        (Language::En, FieldKind::KeepAlive) => "Keep-Alive",
+    }
+}
 
 pub struct App {
     pub config: AppConfig,
@@ -118,11 +154,14 @@ pub struct App {
 impl App {
     pub fn new(config: AppConfig) -> Self {
         let base_url = config.last_base_url.clone();
-        let initial_screen = if config.setup_completed {
-            Screen::Home
-        } else {
+        let initial_screen = if !config.language_selected {
+            Screen::Language
+        } else if !config.setup_completed {
             Screen::Wizard
+        } else {
+            Screen::Home
         };
+        let lang = config.language;
         Self {
             config,
             screen: initial_screen,
@@ -130,7 +169,7 @@ impl App {
             should_quit: false,
             quit_modal: false,
             toast: None,
-            steps: Self::fresh_steps(),
+            steps: Self::fresh_steps_for(lang, false),
             logs: VecDeque::with_capacity(MAX_LOGS),
             deploy_started: None,
             deploy_failed: None,
@@ -158,8 +197,8 @@ impl App {
         }
     }
 
-    pub fn fresh_steps_for(is_image: bool) -> Vec<StepStatus> {
-        let titles = if is_image { IMAGE_STEP_TITLES } else { STEP_TITLES };
+    pub fn fresh_steps_for(lang: Language, is_image: bool) -> Vec<StepStatus> {
+        let titles = step_titles(lang, is_image);
         titles
             .iter()
             .map(|t| StepStatus {
@@ -168,10 +207,6 @@ impl App {
                 detail: None,
             })
             .collect()
-    }
-
-    pub fn fresh_steps() -> Vec<StepStatus> {
-        Self::fresh_steps_for(false)
     }
 
     pub fn set_toast(&mut self, msg: impl Into<String>) {
@@ -196,7 +231,7 @@ impl App {
 
     pub fn begin_deploy(&mut self) {
         let is_image = self.config.active_preset().kind == crate::config::PresetKind::Image;
-        self.steps = Self::fresh_steps_for(is_image);
+        self.steps = Self::fresh_steps_for(self.config.language, is_image);
         self.logs.clear();
         self.deploy_started = Some(Instant::now());
         self.deploy_failed = None;
@@ -241,12 +276,22 @@ impl App {
                 } else {
                     Screen::Dashboard
                 };
+                let lang = self.config.language;
                 if is_image {
-                    self.set_toast("WAI Studio ready! Press [g] to generate (Keep-Alive ON)");
+                    self.set_toast(lang.pick(
+                        "Студия готова! Жми [g] для генерации (Keep-Alive ВКЛ)",
+                        "Studio ready! Press [g] to generate (Keep-Alive ON)",
+                    ));
                 } else if let Some(tps) = test_tps {
-                    self.set_toast(format!("Ready! Test speed: {tps:.1} tok/s"));
+                    self.set_toast(match lang {
+                        Language::Ru => format!("Готово! Тестовая скорость: {tps:.1} ток/с"),
+                        Language::En => format!("Ready! Test speed: {tps:.1} tok/s"),
+                    });
                 } else {
-                    self.set_toast("Colab LLM server is live!");
+                    self.set_toast(lang.pick(
+                        "Сервер Colab LLM запущен!",
+                        "Colab LLM server is live!",
+                    ));
                 }
             }
             PipelineEvent::Failed(err) => {
@@ -279,17 +324,24 @@ impl App {
                 self.config.last_base_url = None;
                 let _ = self.config.save();
                 self.screen = Screen::Home;
-                self.set_toast("Colab VM stopped.");
+                self.set_toast(self.config.language.pick(
+                    "Colab VM остановлена.",
+                    "Colab VM stopped.",
+                ));
             }
             PipelineEvent::ImageGenerated(img) => {
                 self.studio.generating = false;
                 self.studio.gen_started = None;
                 self.studio.last_error = None;
-                let msg = format!(
-                    "Saved {} ({:.1}s)",
-                    img.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
-                    img.elapsed_s
-                );
+                let fname = img
+                    .path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                let msg = match self.config.language {
+                    Language::Ru => format!("Сохранено: {fname} ({:.1}с)", img.elapsed_s),
+                    Language::En => format!("Saved {fname} ({:.1}s)", img.elapsed_s),
+                };
                 self.studio.gallery.insert(0, img);
                 self.studio.gallery_idx = 0;
                 self.set_toast(msg);
@@ -298,23 +350,29 @@ impl App {
                 self.studio.generating = false;
                 self.studio.gen_started = None;
                 self.studio.last_error = Some(err.clone());
-                self.set_toast(format!("Image error: {err}"));
+                let msg = match self.config.language {
+                    Language::Ru => format!("Ошибка генерации: {err}"),
+                    Language::En => format!("Image error: {err}"),
+                };
+                self.set_toast(msg);
             }
         }
     }
 
     pub fn field_value(&self, kind: FieldKind) -> String {
+        let lang = self.config.language;
         let p = self.config.active_preset();
         match kind {
+            FieldKind::Language => format!("◀ {} ▶", lang.display_name()),
             FieldKind::SessionName => self.config.session_name.clone(),
             FieldKind::Gpu => p.gpu.clone(),
             FieldKind::Ctx => format!("{} ({}K)", p.ctx, p.ctx / 1024),
             FieldKind::Np => p.np.to_string(),
             FieldKind::KvCache => p.kv_cache.clone(),
-            FieldKind::KvUnified => if p.kv_unified { "ON" } else { "OFF" }.into(),
+            FieldKind::KvUnified => lang.on_off(p.kv_unified).into(),
             FieldKind::Ngram => {
                 if p.ngram.trim().is_empty() {
-                    "(none — single shard)".into()
+                    lang.pick("(нет — один шард)", "(none — single shard)").into()
                 } else {
                     p.ngram.clone()
                 }
@@ -323,24 +381,28 @@ impl App {
             FieldKind::ApiKey => self.config.api_key.clone(),
             FieldKind::ServerUrl => {
                 if self.config.server_binary_url.is_empty() {
-                    "(not set — uses local)".into()
+                    lang.pick("(не задано — локальный файл)", "(not set — uses local)")
+                        .into()
                 } else {
                     self.config.server_binary_url.clone()
                 }
             }
             FieldKind::ServerPath => {
                 if self.config.server_binary_path.is_empty() {
-                    "(not found)".into()
+                    lang.pick("(не найден)", "(not found)").into()
                 } else {
                     self.config.server_binary_path.clone()
                 }
             }
-            FieldKind::AutoPi => if self.config.auto_update_pi { "ON" } else { "OFF" }.into(),
+            FieldKind::AutoPi => lang.on_off(self.config.auto_update_pi).into(),
             FieldKind::KeepAlive => {
                 if self.config.keep_alive {
-                    format!("ON (every {}s)", self.config.keep_alive_secs)
+                    match lang {
+                        Language::Ru => format!("ВКЛ (каждые {}с)", self.config.keep_alive_secs),
+                        Language::En => format!("ON (every {}s)", self.config.keep_alive_secs),
+                    }
                 } else {
-                    "OFF".into()
+                    lang.on_off(false).into()
                 }
             }
         }
@@ -365,6 +427,10 @@ impl App {
 
     pub fn cycle_or_toggle_field(&mut self, kind: FieldKind, dir: i32) {
         match kind {
+            FieldKind::Language => {
+                self.config.language = self.config.language.toggle();
+                self.config.language_selected = true;
+            }
             FieldKind::Gpu => {
                 const GPUS: &[&str] = &["T4", "L4", "A100"];
                 let cur = self.config.active_preset().gpu.clone();

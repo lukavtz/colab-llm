@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::i18n::{preset_badge, preset_speed, Language};
 use crate::ui::art;
 use ratatui::layout::{Alignment, Constraint, Direction, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -17,8 +18,12 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         ])
         .split(area);
 
+    let lang = app.config.language;
     // Step indicator bar
-    let step_labels = ["1. Welcome", "2. Preset", "3. Binary", "4. Finish"];
+    let step_labels = match lang {
+        Language::Ru => ["1. Привет", "2. Пресет", "3. Бинарь", "4. Готово"],
+        Language::En => ["1. Welcome", "2. Preset", "3. Binary", "4. Finish"],
+    };
     let mut bar_spans = vec![Span::raw("  ")];
     for (i, label) in step_labels.iter().enumerate() {
         let style = if i == app.wizard_step {
@@ -47,7 +52,8 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
 
     let card_block = Block::default()
         .title(format!(
-            " First-Run Setup Wizard  [{}/{}] ",
+            " {}  [{}/{}] ",
+            lang.pick("Мастер первого запуска", "First-Run Setup Wizard"),
             app.wizard_step + 1,
             WIZARD_STEPS
         ))
@@ -73,13 +79,17 @@ fn render_step_welcome(f: &mut Frame, app: &App, area: Rect) {
             Style::default().fg(Color::Cyan).add_modifier(Modifier::BOLD),
         )));
     }
+    let lang = app.config.language;
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
-        "Welcome to colab-llm!",
+        lang.pick("Добро пожаловать в colab-llm!", "Welcome to colab-llm!"),
         Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
     )));
     lines.push(Line::from(Span::styled(
-        "Quick 30-second setup. Everything is saved locally in ~/.config/colab-llm/config.toml.",
+        lang.pick(
+            "Быстрая настройка за 30 секунд. Всё сохраняется локально в ~/.config/colab-llm/config.toml.",
+            "Quick 30-second setup. Everything is saved locally in ~/.config/colab-llm/config.toml.",
+        ),
         Style::default().fg(Color::Gray),
     )));
     lines.push(Line::from(""));
@@ -90,7 +100,10 @@ fn render_step_welcome(f: &mut Frame, app: &App, area: Rect) {
         app.config.session_name.clone()
     };
     lines.push(Line::from(vec![
-        Span::styled("Colab session name:  ", Style::default().fg(Color::DarkGray)),
+        Span::styled(
+            lang.pick("Имя сессии Colab:  ", "Colab session name:  "),
+            Style::default().fg(Color::DarkGray),
+        ),
         Span::styled(
             sess_display,
             Style::default()
@@ -100,7 +113,10 @@ fn render_step_welcome(f: &mut Frame, app: &App, area: Rect) {
     ]));
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
-        "[e] edit session name   •   [Enter] next step",
+        lang.pick(
+            "[e] изменить имя сессии   •   [Enter] следующий шаг",
+            "[e] edit session name   •   [Enter] next step",
+        ),
         Style::default().fg(Color::DarkGray),
     )));
 
@@ -113,11 +129,15 @@ fn render_step_preset(f: &mut Frame, app: &App, area: Rect) {
         .constraints([Constraint::Length(3), Constraint::Min(7), Constraint::Length(2)])
         .split(area);
 
+    let lang = app.config.language;
     f.render_widget(
         Paragraph::new(vec![
             Line::from(""),
             Line::from(Span::styled(
-                "Pick your default Google Colab preset (switch anytime with ←/→ on Home):",
+                lang.pick(
+                    "Выбери пресет Google Colab по умолчанию (меняется стрелками ←/→ на главном экране):",
+                    "Pick your default Google Colab preset (switch anytime with ←/→ on Home):",
+                ),
                 Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
             )),
         ])
@@ -137,28 +157,34 @@ fn render_step_preset(f: &mut Frame, app: &App, area: Rect) {
         let b = Block::default()
             .borders(Borders::ALL)
             .border_style(Style::default().fg(if sel { Color::Cyan } else { Color::DarkGray }))
-            .title(if sel { " SELECTED " } else { "" });
+            .title(if sel { lang.pick(" ВЫБРАНО ", " SELECTED ") } else { "" });
         let body = vec![
             Line::from(Span::styled(
                 format!("{}{}", if sel { "▸ " } else { "  " }, p.name),
                 Style::default().fg(if sel { Color::Cyan } else { Color::Gray }).add_modifier(Modifier::BOLD),
             )),
             Line::from(Span::styled(
-                format!("[{}]", p.badge),
+                format!("[{}]", preset_badge(lang, &p.id, &p.badge)),
                 Style::default().fg(Color::Yellow),
             )),
             Line::from(Span::styled(
                 format!("{} • ctx {}K • np {}", p.gpu, p.ctx / 1024, p.np),
                 Style::default().fg(Color::White),
             )),
-            Line::from(Span::styled(p.expected_speed.clone(), Style::default().fg(Color::Green))),
+            Line::from(Span::styled(
+                preset_speed(lang, &p.id, &p.expected_speed),
+                Style::default().fg(Color::Green),
+            )),
         ];
         f.render_widget(Paragraph::new(body).block(b).wrap(Wrap { trim: true }), cols[i]);
     }
 
     f.render_widget(
         Paragraph::new(Line::from(Span::styled(
-            "[←/→] choose preset   •   [Enter] next step   •   [Esc] back",
+            lang.pick(
+                "[←/→] выбрать пресет   •   [Enter] следующий шаг   •   [Esc] назад",
+                "[←/→] choose preset   •   [Enter] next step   •   [Esc] back",
+            ),
             Style::default().fg(Color::DarkGray),
         )))
         .alignment(Alignment::Center),
@@ -167,28 +193,46 @@ fn render_step_preset(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn render_step_binary(f: &mut Frame, app: &App, area: Rect) {
+    let lang = app.config.language;
     let url_val = if app.wizard_editing {
         format!("{}█", app.wizard_buf)
     } else if app.config.server_binary_url.trim().is_empty() {
-        "(not set — will upload local file)".into()
+        lang.pick(
+            "(не задано — загрузит локальный файл)",
+            "(not set — will upload local file)",
+        )
+        .into()
     } else {
         app.config.server_binary_url.clone()
     };
     let local_status = if !app.config.server_binary_path.trim().is_empty() {
-        format!("✓ Found: {}", app.config.server_binary_path)
+        match lang {
+            Language::Ru => format!("✓ Найден: {}", app.config.server_binary_path),
+            Language::En => format!("✓ Found: {}", app.config.server_binary_path),
+        }
     } else {
-        "✗ Not found locally (set URL below or put llama-server next to app)".into()
+        lang.pick(
+            "✗ Локально не найден (укажи URL ниже или положи llama-server рядом с программой)",
+            "✗ Not found locally (set URL below or put llama-server next to app)",
+        )
+        .into()
     };
 
     let lines = vec![
         Line::from(""),
         Line::from(Span::styled(
-            "How should Colab VM get llama-server?",
+            lang.pick(
+                "Откуда Colab VM возьмёт llama-server?",
+                "How should Colab VM get llama-server?",
+            ),
             Style::default().fg(Color::White).add_modifier(Modifier::BOLD),
         )),
         Line::from(""),
         Line::from(vec![
-            Span::styled("  Local binary : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                lang.pick("  Локальный файл : ", "  Local binary : "),
+                Style::default().fg(Color::DarkGray),
+            ),
             Span::styled(
                 local_status,
                 Style::default().fg(if app.config.server_binary_path.is_empty() {
@@ -200,7 +244,10 @@ fn render_step_binary(f: &mut Frame, app: &App, area: Rect) {
         ]),
         Line::from(""),
         Line::from(vec![
-            Span::styled("  Download URL : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                lang.pick("  URL загрузки   : ", "  Download URL : "),
+                Style::default().fg(Color::DarkGray),
+            ),
             Span::styled(
                 url_val,
                 Style::default().fg(if app.wizard_editing { Color::Yellow } else { Color::Cyan }),
@@ -208,12 +255,18 @@ fn render_step_binary(f: &mut Frame, app: &App, area: Rect) {
         ]),
         Line::from(""),
         Line::from(Span::styled(
-            "  Tip: Hosting llama-server on GitHub Releases lets Colab download it in ~2 seconds!",
+            lang.pick(
+                "  Совет: ссылка на релиз GitHub позволяет Colab скачать бинарник за ~2 секунды!",
+                "  Tip: Hosting llama-server on GitHub Releases lets Colab download it in ~2 seconds!",
+            ),
             Style::default().fg(Color::Gray),
         )),
         Line::from(""),
         Line::from(Span::styled(
-            "  [e] edit URL   •   [Enter] next step   •   [Esc] back",
+            lang.pick(
+                "  [e] изменить URL   •   [Enter] следующий шаг   •   [Esc] назад",
+                "  [e] edit URL   •   [Enter] next step   •   [Esc] back",
+            ),
             Style::default().fg(Color::DarkGray),
         )),
     ];
@@ -221,39 +274,57 @@ fn render_step_binary(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn render_step_finish(f: &mut Frame, app: &App, area: Rect) {
+    let lang = app.config.language;
     let pi_found = crate::clients::pi::is_pi_installed();
     let lines = vec![
         Line::from(""),
         Line::from(Span::styled(
-            "  All set! Review integrations & API key:",
+            lang.pick(
+                "  Всё готово! Проверь интеграции и API-ключ:",
+                "  All set! Review integrations & API key:",
+            ),
             Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
         )),
         Line::from(""),
         Line::from(vec![
-            Span::styled("  [p] Auto-update pi : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                lang.pick("  [p] Автонастройка pi : ", "  [p] Auto-update pi : "),
+                Style::default().fg(Color::DarkGray),
+            ),
             Span::styled(
                 format!(
                     "{}  ({})",
-                    if app.config.auto_update_pi { "ON" } else { "OFF" },
-                    if pi_found { "pi detected" } else { "pi not found" }
+                    lang.on_off(app.config.auto_update_pi),
+                    if pi_found {
+                        lang.pick("pi найден", "pi detected")
+                    } else {
+                        lang.pick("pi не найден", "pi not found")
+                    }
                 ),
                 Style::default().fg(if app.config.auto_update_pi { Color::Green } else { Color::Yellow }),
             ),
         ]),
         Line::from(vec![
-            Span::styled("  [w] Keep-Alive     : ", Style::default().fg(Color::DarkGray)),
+            Span::styled("  [w] Keep-Alive       : ", Style::default().fg(Color::DarkGray)),
             Span::styled(
-                if app.config.keep_alive { "ON (prevents Colab idle timeout)" } else { "OFF" },
+                if app.config.keep_alive {
+                    lang.pick("ВКЛ (защита от автоотключения Colab)", "ON (prevents Colab idle timeout)")
+                } else {
+                    lang.on_off(false)
+                },
                 Style::default().fg(if app.config.keep_alive { Color::Green } else { Color::Yellow }),
             ),
         ]),
         Line::from(vec![
-            Span::styled("  [g] API Key        : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                lang.pick("  [g] API-ключ         : ", "  [g] API Key        : "),
+                Style::default().fg(Color::DarkGray),
+            ),
             Span::styled(&app.config.api_key, Style::default().fg(Color::Yellow)),
         ]),
         Line::from(""),
         Line::from(vec![
-            Span::styled("  Preset : ", Style::default().fg(Color::DarkGray)),
+            Span::styled(lang.pick("  Пресет : ", "  Preset : "), Style::default().fg(Color::DarkGray)),
             Span::styled(
                 format!(
                     "{} ({}, ctx {}K, np {})",
@@ -267,7 +338,10 @@ fn render_step_finish(f: &mut Frame, app: &App, area: Rect) {
         ]),
         Line::from(""),
         Line::from(Span::styled(
-            "  [Enter] Save & go to Home   •   [Esc] back",
+            lang.pick(
+                "  [Enter] Сохранить и перейти на главный экран   •   [Esc] назад",
+                "  [Enter] Save & go to Home   •   [Esc] back",
+            ),
             Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
         )),
     ];

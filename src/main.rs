@@ -3,6 +3,7 @@ mod clients;
 mod clipboard;
 mod colab;
 mod config;
+mod i18n;
 mod image_studio;
 mod pipeline;
 mod platform;
@@ -109,7 +110,10 @@ async fn run_loop(
         if app.stop_vm_requested {
             app.stop_vm_requested = false;
             app.stop_in_progress = true;
-            app.set_toast("Stopping Colab VM...");
+            app.set_toast(app.config.language.pick(
+                "Останавливаю Colab VM...",
+                "Stopping Colab VM...",
+            ));
             let session = app.config.session_name.clone();
             let tx_clone = ev_tx.clone();
             tokio::spawn(async move {
@@ -146,7 +150,10 @@ async fn run_loop(
                     image_studio::run_generate_image(req, tx_clone).await;
                 });
             } else {
-                app.set_toast("No active server URL yet!");
+                app.set_toast(app.config.language.pick(
+                    "Нет активного URL сервера!",
+                    "No active server URL yet!",
+                ));
             }
         }
 
@@ -163,8 +170,14 @@ async fn run_loop(
             terminal.clear()?;
 
             match status {
-                Ok(_) => app.set_toast("Returned from pi."),
-                Err(e) => app.set_toast(format!("Failed to launch pi: {e}")),
+                Ok(_) => app.set_toast(app.config.language.pick(
+                    "Вернулись из pi.",
+                    "Returned from pi.",
+                )),
+                Err(e) => app.set_toast(match app.config.language {
+                    i18n::Language::Ru => format!("Не удалось запустить pi: {e}"),
+                    i18n::Language::En => format!("Failed to launch pi: {e}"),
+                }),
             }
         }
 
@@ -194,7 +207,10 @@ async fn run_loop(
                 }
             }
             Some(tag) = upd_rx.recv() => {
-                app.set_toast(format!("Update available: {tag} — run: colab-llm update"));
+                app.set_toast(match app.config.language {
+                    i18n::Language::Ru => format!("Доступно обновление: {tag} — выполните: colab-llm update"),
+                    i18n::Language::En => format!("Update available: {tag} — run: colab-llm update"),
+                });
             }
             Some(pe) = ev_rx.recv() => {
                 app.handle_pipeline_event(pe);
@@ -224,8 +240,14 @@ fn handle_key(app: &mut App, key: KeyEvent) {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('y') {
             let url = oauth.url.clone();
             match clipboard::copy_to_clipboard(&url) {
-                Ok(tool) => app.set_toast(format!("OAuth URL copied ({tool})")),
-                Err(e) => app.set_toast(format!("Copy failed: {e}")),
+                Ok(tool) => app.set_toast(match app.config.language {
+                    i18n::Language::Ru => format!("OAuth-ссылка скопирована ({tool})"),
+                    i18n::Language::En => format!("OAuth URL copied ({tool})"),
+                }),
+                Err(e) => app.set_toast(match app.config.language {
+                    i18n::Language::Ru => format!("Ошибка копирования: {e}"),
+                    i18n::Language::En => format!("Copy failed: {e}"),
+                }),
             }
             return;
         }
@@ -235,7 +257,10 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 if !code.is_empty() {
                     app.submit_oauth_code = Some(code);
                     app.oauth_modal = None;
-                    app.push_log("Submitted OAuth authorization code...");
+                    app.push_log(app.config.language.pick(
+                        "Отправлен код авторизации OAuth...",
+                        "Submitted OAuth authorization code...",
+                    ));
                 }
             }
             KeyCode::Backspace => {
@@ -274,6 +299,23 @@ fn handle_key(app: &mut App, key: KeyEvent) {
     }
 
     match app.screen {
+        Screen::Language => match key.code {
+            KeyCode::Left | KeyCode::Char('h') | KeyCode::Right | KeyCode::Char('l') | KeyCode::Tab => {
+                app.config.language = app.config.language.toggle();
+            }
+            KeyCode::Enter => {
+                app.config.language_selected = true;
+                let _ = app.config.save();
+                app.screen = if app.config.setup_completed {
+                    Screen::Home
+                } else {
+                    Screen::Wizard
+                };
+            }
+            KeyCode::Char('q') => app.should_quit = true,
+            _ => {}
+        },
+
         Screen::Wizard => {
             if app.wizard_editing {
                 match key.code {
@@ -313,7 +355,10 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                         app.config.setup_completed = true;
                         let _ = app.config.save();
                         app.screen = Screen::Home;
-                        app.set_toast("Setup saved! Press Enter to launch.");
+                        app.set_toast(app.config.language.pick(
+                            "Настройки сохранены! Нажми Enter для запуска.",
+                            "Setup saved! Press Enter to launch.",
+                        ));
                     }
                 }
                 KeyCode::Left | KeyCode::Char('h') if app.wizard_step == 1 => {
@@ -345,7 +390,10 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 KeyCode::Char('g') if app.wizard_step == 3 => {
                     app.config.api_key = config::generate_api_key();
                     let _ = app.config.save();
-                    app.set_toast("Generated new API key!");
+                    app.set_toast(app.config.language.pick(
+                        "Сгенерирован новый API-ключ!",
+                        "Generated new API key!",
+                    ));
                 }
                 KeyCode::Char('q') => app.should_quit = true,
                 _ => {}
@@ -371,14 +419,20 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 if image_studio::is_image_mode(app.config.active_preset().kind) && app.base_url.is_some() {
                     app.screen = Screen::ImageStudio;
                 } else {
-                    app.set_toast("Start WAI Studio first with [Enter]");
+                    app.set_toast(app.config.language.pick(
+                        "Сначала запусти пресет изображений через [Enter]",
+                        "Start an image preset first with [Enter]",
+                    ));
                 }
             }
             KeyCode::Char('d') => {
                 if app.base_url.is_some() {
                     app.screen = Screen::Dashboard;
                 } else {
-                    app.set_toast("No active URL yet — press [Enter] to launch");
+                    app.set_toast(app.config.language.pick(
+                        "Нет активного URL — нажми [Enter] для запуска",
+                        "No active URL yet — press [Enter] to launch",
+                    ));
                 }
             }
             KeyCode::Char('e') => {
@@ -401,7 +455,7 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                         let val = app.edit_buf.clone();
                         app.apply_text_edit(kind, val);
                         app.editing = false;
-                        app.set_toast("Saved!");
+                        app.set_toast(app.config.language.pick("Сохранено!", "Saved!"));
                     }
                     KeyCode::Esc => {
                         app.editing = false;
@@ -440,11 +494,17 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 KeyCode::Char('g') => {
                     app.config.api_key = config::generate_api_key();
                     let _ = app.config.save();
-                    app.set_toast("Generated new API key!");
+                    app.set_toast(app.config.language.pick(
+                        "Сгенерирован новый API-ключ!",
+                        "Generated new API key!",
+                    ));
                 }
                 KeyCode::Enter => {
                     let kind = SETTINGS_FIELDS[app.settings_idx].kind;
-                    if matches!(kind, FieldKind::KvUnified | FieldKind::AutoPi | FieldKind::KeepAlive) {
+                    if matches!(
+                        kind,
+                        FieldKind::Language | FieldKind::KvUnified | FieldKind::AutoPi | FieldKind::KeepAlive
+                    ) {
                         app.cycle_or_toggle_field(kind, 1);
                     } else {
                         app.edit_buf = app.raw_edit_value(kind);
@@ -471,22 +531,37 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 if image_studio::is_image_mode(app.config.active_preset().kind) {
                     app.screen = Screen::ImageStudio;
                 } else {
-                    app.set_toast("Switch to WAI Studio (IMG) preset first");
+                    app.set_toast(app.config.language.pick(
+                        "Сначала переключись на пресет изображений",
+                        "Switch to an image preset first",
+                    ));
                 }
             }
             KeyCode::Char('c') => {
                 if let Some(ref url) = app.base_url {
                     match clipboard::copy_to_clipboard(url) {
-                        Ok(tool) => app.set_toast(format!("Base URL copied ({tool})")),
-                        Err(e) => app.set_toast(format!("Copy failed: {e}")),
+                        Ok(tool) => app.set_toast(match app.config.language {
+                            i18n::Language::Ru => format!("URL скопирован ({tool})"),
+                            i18n::Language::En => format!("Base URL copied ({tool})"),
+                        }),
+                        Err(e) => app.set_toast(match app.config.language {
+                            i18n::Language::Ru => format!("Ошибка копирования: {e}"),
+                            i18n::Language::En => format!("Copy failed: {e}"),
+                        }),
                     }
                 }
             }
             KeyCode::Char('k') => {
                 let key = app.config.api_key.clone();
                 match clipboard::copy_to_clipboard(&key) {
-                    Ok(tool) => app.set_toast(format!("API key copied ({tool})")),
-                    Err(e) => app.set_toast(format!("Copy failed: {e}")),
+                    Ok(tool) => app.set_toast(match app.config.language {
+                        i18n::Language::Ru => format!("API-ключ скопирован ({tool})"),
+                        i18n::Language::En => format!("API key copied ({tool})"),
+                    }),
+                    Err(e) => app.set_toast(match app.config.language {
+                        i18n::Language::Ru => format!("Ошибка копирования: {e}"),
+                        i18n::Language::En => format!("Copy failed: {e}"),
+                    }),
                 }
             }
             KeyCode::Char('p') => {
@@ -496,9 +571,9 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 app.config.keep_alive = !app.config.keep_alive;
                 let _ = app.config.save();
                 app.set_toast(if app.config.keep_alive {
-                    "Keep-alive enabled"
+                    app.config.language.pick("Keep-Alive включён", "Keep-alive enabled")
                 } else {
-                    "Keep-alive disabled"
+                    app.config.language.pick("Keep-Alive выключен", "Keep-alive disabled")
                 });
             }
             KeyCode::Char('e') => {
@@ -606,17 +681,29 @@ fn handle_key(app: &mut App, key: KeyEvent) {
                 KeyCode::Char('o') => {
                     if let Some(item) = app.studio.gallery.get(app.studio.gallery_idx) {
                         image_studio::open_image_file(&item.path);
-                        app.set_toast("Opening image in system viewer...");
+                        app.set_toast(app.config.language.pick(
+                            "Открываю картинку...",
+                            "Opening image in system viewer...",
+                        ));
                     } else {
-                        app.set_toast("No image generated yet");
+                        app.set_toast(app.config.language.pick(
+                            "Картинок пока нет",
+                            "No image generated yet",
+                        ));
                     }
                 }
                 KeyCode::Char('y') => {
                     if let Some(item) = app.studio.gallery.get(app.studio.gallery_idx) {
                         let p = item.path.to_string_lossy().to_string();
                         match clipboard::copy_to_clipboard(&p) {
-                            Ok(tool) => app.set_toast(format!("Path copied ({tool})")),
-                            Err(e) => app.set_toast(format!("Copy failed: {e}")),
+                            Ok(tool) => app.set_toast(match app.config.language {
+                                i18n::Language::Ru => format!("Путь скопирован ({tool})"),
+                                i18n::Language::En => format!("Path copied ({tool})"),
+                            }),
+                            Err(e) => app.set_toast(match app.config.language {
+                                i18n::Language::Ru => format!("Ошибка копирования: {e}"),
+                                i18n::Language::En => format!("Copy failed: {e}"),
+                            }),
                         }
                     }
                 }
