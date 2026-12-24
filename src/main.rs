@@ -7,6 +7,7 @@ mod image_studio;
 mod pipeline;
 mod platform;
 mod ui;
+mod updater;
 
 use anyhow::Result;
 use app::{App, FieldKind, Screen, SETTINGS_FIELDS};
@@ -26,6 +27,23 @@ use tokio::sync::mpsc;
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(arg) = args.get(1).map(|s| s.as_str()) {
+        match arg {
+            "update" | "--update" => return updater::run_self_update(),
+            "-V" | "--version" | "version" => {
+                println!("colab-llm v{}", updater::CURRENT_VERSION);
+                return Ok(());
+            }
+            "-h" | "--help" | "help" => {
+                println!("colab-llm v{} — One-button Rust TUI for Google Colab LLM & Image Studio", updater::CURRENT_VERSION);
+                println!("\nUsage:\n  colab-llm            Launch interactive TUI\n  colab-llm update     Update to the latest GitHub release\n  colab-llm --version  Print version");
+                return Ok(());
+            }
+            _ => {}
+        }
+    }
+
     let cfg = config::AppConfig::load()?;
     let mut app = App::new(cfg);
 
@@ -53,6 +71,14 @@ async fn run_loop(
     let mut reader = EventStream::new();
     let mut ticker = tokio::time::interval(Duration::from_millis(120));
     let mut last_keepalive_sent = Instant::now() - Duration::from_secs(600);
+
+    // Non-blocking background check for newer GitHub releases
+    let (upd_tx, mut upd_rx) = mpsc::channel::<String>(1);
+    tokio::spawn(async move {
+        if let Some(tag) = updater::check_for_update().await {
+            let _ = upd_tx.send(tag).await;
+        }
+    });
 
     loop {
         terminal.draw(|f| ui::render(f, app))?;
@@ -166,6 +192,9 @@ async fn run_loop(
                         });
                     }
                 }
+            }
+            Some(tag) = upd_rx.recv() => {
+                app.set_toast(format!("Update available: {tag} — run: colab-llm update"));
             }
             Some(pe) = ev_rx.recv() => {
                 app.handle_pipeline_event(pe);
